@@ -132,7 +132,7 @@ def page(path, title, desc, body, crumbs, ld=None):
     lds = [bc] + ([ld] if ld else [])
     cr = " › ".join(f'<a href="{p}">{e(n)}</a>' for n, p in crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][0])
     doc = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}"><meta name="naver-site-verification" content="6295fa1f87964d18022aef5005835b35c98c1c8e">
 <meta property="og:type" content="website"><meta property="og:site_name" content="홈플레이스 공구 정보"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>{CSS}</style>
