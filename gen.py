@@ -161,6 +161,8 @@ def main():
     items = load()
     deals = {}
     dp = os.path.join(BASE, "data/deals.json")
+    if not os.path.exists(dp):
+        dp = os.path.join(BASE, "deals.json")
     if os.path.exists(dp):
         for x in json.load(open(dp, encoding="utf-8")):
             deals.setdefault(x["b"], []).append(x)
