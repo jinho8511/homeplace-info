@@ -14,6 +14,7 @@ from urllib.parse import quote
 HOST = "https://info.homeplace.kr"
 MAIN = "https://homeplace.kr"
 MIN_BRAND = 2          # 브랜드 페이지를 만드는 최소 공구 건수
+CP_ASOF = "12/15"       # cp_brand.json 수집일
 CATS = ["육아", "주방", "가전", "가구·인테리어", "생활", "식품", "건강"]
 WD = "월화수목금토일"
 
@@ -217,6 +218,20 @@ def main():
         for x in rows:
             if deal_ok(x) and len(deals.get(x["b"], [])) < 3:
                 deals.setdefault(x["b"], []).append(x)
+    # 쿠팡 브랜드 채우기 결과(12/15 수집, cp_brand.json): 찾아보기 데이터 파일과 가격 비교 보충
+    cpb = []
+    cp_path = os.path.join(BASE, "cp_brand.json")
+    if os.path.exists(cp_path):
+        for g in json.load(open(cp_path, encoding="utf-8")):
+            for z in g.get("items", []):
+                x = {"b": g["b"], "c": g.get("c", ""), "src": "쿠팡", "n": z.get("n", ""), "p": z.get("p") or 0,
+                     "link": z.get("link", ""), "img": z.get("img", ""), "r": z.get("r"), "asof": CP_ASOF}
+                if not deal_ok(x):
+                    continue
+                cpb.append(x)
+                have = deals.get(x["b"], [])
+                if len(have) < 3 and all(y["link"] != x["link"] for y in have):
+                    deals.setdefault(x["b"], []).append(x)
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
@@ -341,6 +356,16 @@ def main():
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\n\nSitemap: {HOST}/sitemap.xml\n")
     open(os.path.join(OUT, "CNAME"), "w").write("info.homeplace.kr\n")
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
+    # 찾아보기(homeplace.kr/browse)가 불러 쓰는 데이터 파일
+    os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+    bdata = {
+        "updated": TODAY,
+        "brands": {b: f"{HOST}/brand/{slug(b)}/" for b in brands},
+        "cp": [{"t": "deal", "c": x["c"], "n": x["n"], "b": x["b"], "s": "", "p": x["p"], "o": 0,
+                "u": "쿠팡 · 로켓배송" if x.get("r") else "쿠팡", "link": x["link"], "img": x["img"], "m": 1} for x in cpb],
+    }
+    open(os.path.join(OUT, "data", "browse.json"), "w", encoding="utf-8").write(
+        json.dumps(bdata, ensure_ascii=False, separators=(",", ":")))
     open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(f'<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><a href="/">홈플레이스 공구 정보</a>')
     print(json.dumps({"items": len(items), "active": len(up_all), "brands": len(brands), "pages": len(urls)}, ensure_ascii=False))
 
