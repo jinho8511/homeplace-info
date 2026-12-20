@@ -130,7 +130,7 @@ def page(path, title, desc, body, crumbs, ld=None):
     url = HOST + path
     bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i + 1, "name": n, "item": HOST + p} for i, (n, p) in enumerate(crumbs)]}
-    lds = [bc] + ([ld] if ld else [])
+    lds = [bc] + (ld if isinstance(ld, list) else ([ld] if ld else []))
     cr = " › ".join(f'<a href="{p}">{e(n)}</a>' for n, p in crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][0])
     doc = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}"><meta name="naver-site-verification" content="6295fa1f87964d18022aef5005835b35c98c1c8e">
@@ -263,10 +263,47 @@ def main():
         others = sorted((ob for ob in brands if ob != b and bcat[ob] == cat), key=lambda ob: -len(brands[ob]))[:6]
         if others:
             body += f'<h2>같은 {e(cat)} 카테고리 브랜드</h2><div class="grid">' + "".join(f'<a href="/brand/{slug(ob)}/"><b>{e(ob)}</b><small>공구 {len(brands[ob])}건</small></a>' for ob in others) + '</div>'
+        # 데이터로 확인되는 사실만으로 요약·FAQ 작성 (추정 금지)
+        allp = [x["p"] for x in a if x["p"]]
+        disc = [round((x["o"] - x["p"]) * 100 / x["o"]) for x in a if x["p"] and x["o"] > x["p"]]
+        days = sorted((d(x["end"]) - d(x["open"])).days + 1 for x in a if not x["ne"] and x["end"] >= x["open"])
+        dmed = days[len(days) // 2] if days else 0
+        nxt = [x for x in up if x["open"] > TODAY]
+        now = [x for x in up if x["open"] <= TODAY]
+        last = max(a, key=lambda x: x["open"])
+        r30 = sum(1 for x in a if x["open"] >= (d(TODAY) - datetime.timedelta(days=30)).isoformat() and x["open"] <= TODAY)
+        facts = [f'홈플레이스가 확인한 {e(b)} 공구는 {len(a)}건(오픈일 {md(a[0]["open"])}~{md(last["open"])})이고, 셀러 {sellers}명이 참여했습니다.']
+        if r30:
+            facts.append(f'최근 30일 동안 새로 열린 공구는 {r30}건입니다.')
+        if allp:
+            facts.append(f'공구가는 {won(min(allp))}' + (f'~{won(max(allp))}' if max(allp) != min(allp) else '') + ' 사이였습니다.')
+        if len(disc) >= 2:
+            facts.append(f'정가가 함께 표시된 공구 {len(disc)}건의 할인율은 {min(disc)}~{max(disc)}%였습니다.')
+        if dmed:
+            facts.append(f'마감일이 정해진 공구는 보통 {dmed}일 동안 진행됐습니다.')
+        body += f'<h2>{e(b)} 공구 한눈에</h2><p>' + " ".join(facts) + '</p>'
+        if nxt:
+            qa1 = f'{md(nxt[0]["open"])}에 @{nxt[0]["h"]} 공구가 열릴 예정입니다. 예정된 공구는 모두 {len(nxt)}건입니다.'
+        elif now:
+            qa1 = f'지금 진행 중인 공구가 {len(now)}건 있습니다. 새로 예정된 공구는 아직 확인되지 않았습니다.'
+        else:
+            qa1 = f'지금 예정된 공구는 확인되지 않았습니다. 가장 최근 공구는 {md(last["open"])}에 열렸습니다.'
+        faq = [(f'{b} 다음 공구는 언제 열리나요?', qa1)]
+        if allp:
+            faq.append((f'{b} 공구가는 얼마인가요?', f'지금까지 확인된 공구가는 {won(min(allp))}' + (f'~{won(max(allp))}' if max(allp) != min(allp) else '') + '입니다. 구성과 셀러에 따라 다르니 셀러 게시물에서 최종 가격을 확인해 주세요.'))
+        if dmed:
+            faq.append((f'{b} 공구는 보통 며칠 동안 하나요?', f'마감일이 정해진 {len(days)}건 기준으로 보통 {dmed}일 동안 진행됐습니다.'))
+        faq.append((f'{b} 공구는 어디서 구매하나요?', '각 셀러의 인스타그램 게시물에 안내된 구매 링크에서 구매합니다. 홈플레이스는 판매하지 않고 공구 일정과 가격만 모아 보여 줍니다.'))
+        body += f'<h2>{e(b)} 공구 자주 묻는 질문</h2>' + "".join(f'<h3 style="font-size:15px;margin:16px 0 4px">{e(q)}</h3><p style="margin:0">{e(ans)}</p>' for q, ans in faq)
+        lds = [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in faq]}]
+        if up:
+            lds.append({"@context": "https://schema.org", "@type": "ItemList", "name": f"{b} 진행 중·예정 공구", "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": f'{x["b"]} {x["e"]} ({md(x["open"])}' + (" 오픈)" if x["ne"] else "~" + md(x["end"]) + ")") + f' @{x["h"]}', **({"url": x["post"]} if x["post"] else {})} for i, x in enumerate(up[:20])]})
         body += '<p class="note">가격과 기간은 셀러 게시물 기준이며, 셀러 사정에 따라 바뀔 수 있습니다. 최종 조건은 셀러 게시물에서 확인해 주세요.</p>'
         desc = f'{b} 인스타 공동구매 일정과 공구가 정리. 진행 중·예정 공구 {len(up)}건, 참여 셀러 {sellers}명.' + (f' 공구가 {won(min(priced))}부터.' if priced else "")
         urls.append(page(f"/brand/{slug(b)}/", f"{b} 공구 일정 · 공구가 정리 | 홈플레이스", desc, body,
-                         [("공구 정보", "/"), (cat, f"/category/{slug(cat)}/"), (b, f"/brand/{slug(b)}/")]))
+                         [("공구 정보", "/"), (cat, f"/category/{slug(cat)}/"), (b, f"/brand/{slug(b)}/")], lds))
 
     # 카테고리 페이지
     for cat in CATS:
@@ -355,6 +392,20 @@ def main():
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write(sm)
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\n\nSitemap: {HOST}/sitemap.xml\n")
     open(os.path.join(OUT, "CNAME"), "w").write("info.homeplace.kr\n")
+    top_l = sorted(brands, key=lambda b: (-sum(1 for x in brands[b] if active(x)), -len(brands[b])))[:40]
+    llms = [f"# 홈플레이스 공구 정보 (info.homeplace.kr)", "",
+            f"> 인스타그램 공동구매(공구)를 브랜드별·카테고리별·주별로 정리한 정보 사이트. 셀러 게시물에서 확인한 공구 일정과 공구가를 모은다. 판매는 하지 않는다. 매일 갱신(마지막 갱신 {TODAY}). 운영: 주식회사 비레이블, 문의 contact@b-label.kr", "",
+            f"- 지금 진행 중·예정 공구 {len(up_all)}건, 브랜드 페이지 {len(brands)}곳",
+            "- 가격과 기간은 셀러 게시물 기준이며 바뀔 수 있다. 쿠팡·토스쇼핑 가격은 표시된 기준일의 가격이다.", "",
+            "## 주요 페이지", "", f"- [공구 정보 허브]({HOST}/): 카테고리·주간 일정·브랜드 목록",
+            f"- [주간 공구 일정]({HOST}/week/): 주 단위 오픈·마감 공구",
+            f"- [공구 캘린더]({MAIN}/calendar): 날짜별 공구 (홈플레이스 본 사이트)",
+            f"- [핫딜]({MAIN}/hotdeal): 공구 브랜드의 쿠팡·토스쇼핑 가격 비교",
+            f"- [운영 안내]({MAIN}/about)", "", "## 카테고리", ""]
+    llms += [f"- [{c} 공구]({HOST}/category/{slug(c)}/)" for c in CATS if any(bcat[b] == c for b in brands)]
+    llms += ["", "## 공구가 많은 브랜드", ""] + [f"- [{b} 공구 일정]({HOST}/brand/{slug(b)}/): {bcat[b]}, 공구 {len(brands[b])}건" for b in top_l]
+    llms += ["", f"전체 페이지 목록: {HOST}/sitemap.xml", ""]
+    open(os.path.join(OUT, "llms.txt"), "w", encoding="utf-8").write("\n".join(llms))
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     # 찾아보기(homeplace.kr/browse)가 불러 쓰는 데이터 파일
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
