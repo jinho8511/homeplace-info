@@ -358,8 +358,22 @@ def main():
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
     # 찾아보기(homeplace.kr/browse)가 불러 쓰는 데이터 파일
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+    # 찾아보기 공구 데이터(G): 브랜드별 공구 일정 작업의 HOME3와 같은 형식·조건(진행 중·예정)
+    t3 = (d(TODAY) - datetime.timedelta(days=3)).isoformat()
+    t1 = (d(TODAY) - datetime.timedelta(days=1)).isoformat()
+    gl = []
+    for x in items:
+        if not (x["open"] >= t3 if x["ne"] else x["end"] >= t1):
+            continue
+        o = {"c": x["c"], "n": (x["b"] + " " + x["e"]).strip(), "b": x["b"], "handle": x["h"], "open": x["open"],
+             "end": x["end"], "ne": x["ne"], "p": x["p"] or 0, "o": x["o"] or 0, "u": "", "post": x["post"],
+             "profile": f"https://www.instagram.com/{x['h']}/"}
+        if x["img"]:
+            o["img"] = x["img"]
+        gl.append(o)
     bdata = {
         "updated": TODAY,
+        "g": gl,
         "brands": {b: f"{HOST}/brand/{slug(b)}/" for b in brands},
         "cp": [{"t": "deal", "c": x["c"], "n": x["n"], "b": x["b"], "s": "", "p": x["p"], "o": 0,
                 "u": "쿠팡 · 로켓배송" if x.get("r") else "쿠팡", "link": x["link"], "img": x["img"], "m": 1} for x in cpb],
