@@ -96,6 +96,10 @@ def load():
     rows = json.load(open(os.path.join(BASE, "data/sheet.json"), encoding="utf-8"))
     head, body = rows[0], rows[1:]
     ix = {h: i for i, h in enumerate(head)}
+    # R·S열(수량·단위) 헤더가 아직 sheet.json에 없을 때도 같은 위치로 읽는다
+    if "수량" not in ix and len(head) == 17:
+        head = head + ["수량", "단위"]
+        ix["수량"], ix["단위"] = 17, 18
     need = ["계정", "브랜드", "상품", "카테고리", "오픈일", "마감일", "공구가", "정가", "게시물 URL", "노출", "메모", "이미지 URL"]
     for n in need:
         if n not in ix:
