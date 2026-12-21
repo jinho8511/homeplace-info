@@ -14,6 +14,7 @@ from urllib.parse import quote
 HOST = "https://info.homeplace.kr"
 MAIN = "https://homeplace.kr"
 MIN_BRAND = 2          # 브랜드 페이지를 만드는 최소 공구 건수
+MIN_SELLER = 2         # 셀러 페이지를 만드는 최소 공구 건수
 CP_ASOF = "12/15"       # cp_brand.json 수집일
 CATS = ["육아", "주방", "가전", "가구·인테리어", "생활", "식품", "건강"]
 WD = "월화수목금토일"
@@ -66,6 +67,31 @@ def slug(s):
     return quote(re.sub(r"[\s/]+", "-", s.strip()), safe="")
 
 
+def qty(s):
+    s = str(s or "").strip().replace(",", "")
+    return float(s) if re.match(r"^\d+(\.\d+)?$", s) and float(s) > 0 else 0
+
+
+UNITS_100 = {"g": "100g", "ml": "100ml"}
+
+
+def unit_price(x):
+    """시트 '수량'·'단위' 칸이 채워진 공구만 단가를 계산한다 (상품명으로 추정하지 않음)."""
+    if not x.get("p") or x.get("pf") or not x.get("q") or not x.get("un"):
+        return ""
+    u = x["un"].lower() if x["un"].lower() in ("g", "ml", "kg", "l") else x["un"]
+    q = x["q"]
+    if u == "kg":
+        u, q = "g", q * 1000
+    elif u == "l":
+        u, q = "ml", q * 1000
+    if u in UNITS_100:
+        v = x["p"] / q * 100
+        return f"{UNITS_100[u]}당 {round(v):,}원"
+    v = x["p"] / q
+    return f"1{u}당 {(round(v, 1) if v < 100 else round(v)):,}원"
+
+
 def load():
     rows = json.load(open(os.path.join(BASE, "data/sheet.json"), encoding="utf-8"))
     head, body = rows[0], rows[1:]
@@ -89,6 +115,7 @@ def load():
             "open": g("오픈일"), "end": end or g("오픈일"), "ne": 0 if end else 1,
             "p": num(g("공구가")), "o": num(g("정가")), "post": g("게시물 URL"),
             "img": g("이미지 URL"), "pf": "가격: 판매페이지" in g("메모"),
+            "q": qty(r[ix["수량"]] if "수량" in ix else ""), "un": (str(r[ix["단위"]]).strip() if "단위" in ix else ""),
         })
     return items
 
@@ -156,7 +183,8 @@ def li(x, brand=None, show_brand=True):
     seller = f'<a href="{e(x["post"])}" rel="nofollow noopener" target="_blank">@{e(x["h"])}</a>' if x["post"] else f'@{e(x["h"])}'
     img = f'<img src="{e(x["img"])}" alt="{e(name)}" loading="lazy">' if x["img"] else f'<span class="ph">{e(x["b"] or x["c"])}</span>'
     pr = (won(x["p"]) + ("부터" if x["pf"] else "")) if x["p"] else ""
-    return f'<li>{img}<div class="t"><b>{e(name)}</b><small>{per} · {seller}</small></div>' + (f'<span class="pr">{pr}</span>' if pr else "") + f'<span class="tag {cls}">{lab}</span></li>'
+    up = unit_price(x)
+    return f'<li>{img}<div class="t"><b>{e(name)}</b><small>{per} · {seller}' + (f' · {e(up)}' if up else '') + '</small></div>' + (f'<span class="pr">{pr}</span>' if pr else "") + f'<span class="tag {cls}">{lab}</span></li>'
 
 
 def deals_from_hotdeal(src):
@@ -242,6 +270,8 @@ def main():
             by_b[x["b"]].append(x)
     brands = {b: sorted(a, key=lambda x: (x["open"], x["h"])) for b, a in by_b.items() if len(a) >= MIN_BRAND}
     bcat = {b: Counter(x["c"] for x in a).most_common(1)[0][0] for b, a in brands.items()}
+    hcnt = Counter(x["h"] for x in items)
+    has_sp = lambda h: hcnt[h] >= MIN_SELLER and bool(re.match(r"^[A-Za-z0-9._]{2,30}$", h or ""))
 
     # 브랜드 페이지
     for b, a in brands.items():
@@ -260,6 +290,9 @@ def main():
                 f'<li><span class="ph">{e(z["src"])}</span><div class="t"><b>{e(z["n"])}</b><small>{e(z["src"])} · {e(z.get("asof", TODAY))} 기준</small></div>' + (f'<span class="pr">{won(z["p"])}</span>' if z.get("p") else "") + f'<a class="tag on" href="{e(z["link"])}" rel="sponsored nofollow noopener" target="_blank">보기</a></li>' for z in deals[b]) + '</ul><p class="note">같은 상품이 아닐 수 있으니 구성과 용량을 함께 비교해 주세요. 이 포스팅은 쿠팡 파트너스·토스쇼핑 쉐어링크 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>'
         if past:
             body += f'<h2>지난 {e(b)} 공구</h2><ul class="list">{"".join(li(x, b, False) for x in past)}</ul>'
+        sc = [(h, n) for h, n in Counter(x["h"] for x in a if x["h"]).most_common() if has_sp(h)][:8]
+        if sc:
+            body += f'<h2>{e(b)} 공구를 진행한 셀러</h2><div class="grid">' + "".join(f'<a href="/seller/{h}/"><b>@{e(h)}</b><small>{e(b)} 공구 {n}건</small></a>' for h, n in sc) + '</div>'
         others = sorted((ob for ob in brands if ob != b and bcat[ob] == cat), key=lambda ob: -len(brands[ob]))[:6]
         if others:
             body += f'<h2>같은 {e(cat)} 카테고리 브랜드</h2><div class="grid">' + "".join(f'<a href="/brand/{slug(ob)}/"><b>{e(ob)}</b><small>공구 {len(brands[ob])}건</small></a>' for ob in others) + '</div>'
@@ -376,6 +409,58 @@ def main():
         urls.append(page("/week/", "주간 인스타 공구 일정 | 홈플레이스", "이번 주·다음 주 인스타 공동구매 일정을 주 단위로 정리. 주별 오픈·마감 공구와 브랜드.", body,
                          [("공구 정보", "/"), ("주간 공구 일정", "/week/")]))
 
+    # 셀러 페이지 (공구 2건 이상 셀러, 인스타 계정명만 표시)
+    by_h = defaultdict(list)
+    for x in items:
+        if re.match(r"^[A-Za-z0-9._]{2,30}$", x["h"]):
+            by_h[x["h"]].append(x)
+    sellers = {h: sorted(a, key=lambda x: (x["open"], x["b"])) for h, a in by_h.items() if len(a) >= MIN_SELLER}
+    for h, a in sellers.items():
+        up = [x for x in a if active(x)]
+        past = [x for x in a if not active(x)][::-1][:20]
+        bl = [b for b, _ in Counter(x["b"] for x in a if x["b"]).most_common()]
+        cats = [c for c, _ in Counter(x["c"] for x in a if x["c"]).most_common(3)]
+        nxt = [x for x in up if x["open"] > TODAY]
+        now = [x for x in up if x["open"] <= TODAY]
+        last = max(a, key=lambda x: x["open"])
+        prof = f"https://www.instagram.com/{h}/"
+        body = f'<h1>@{e(h)} 인스타 공구 일정</h1>'
+        body += f'<p class="lead">인스타그램 셀러 @{e(h)}의 공동구매를 날짜순으로 정리했습니다. 홈플레이스가 셀러 게시물에서 확인한 공구는 {len(a)}건(오픈일 {md(a[0]["open"])}~{md(last["open"])})이고, 브랜드 {len(bl)}곳을 진행했습니다.' + (f' 주로 {e(", ".join(cats))} 공구를 엽니다.' if cats else "") + '</p>'
+        body += f'<div class="stats"><span>진행·예정 {len(up)}건</span><span>전체 공구 {len(a)}건</span><span>브랜드 {len(bl)}곳</span><a class="tag on" href="{e(prof)}" rel="nofollow noopener" target="_blank" style="align-self:center">인스타 프로필</a></div>'
+        body += f'<h2>@{e(h)} 진행 중·예정 공구</h2>' + (f'<ul class="list">{"".join(li(x) for x in up)}</ul>' if up else '<p class="note">지금 확인된 공구가 없습니다. 새 공구가 확인되면 이 페이지에 추가됩니다.</p>')
+        if bl:
+            body += f'<h2>@{e(h)} 공구 브랜드</h2><div class="grid">' + "".join(
+                (f'<a href="/brand/{slug(b)}/"><b>{e(b)}</b><small>이 셀러 공구 {sum(1 for x in a if x["b"] == b)}건</small></a>' if b in brands
+                 else f'<a><b>{e(b)}</b><small>이 셀러 공구 {sum(1 for x in a if x["b"] == b)}건</small></a>') for b in bl[:12]) + '</div>'
+        if past:
+            body += f'<h2>@{e(h)} 지난 공구</h2><ul class="list">{"".join(li(x) for x in past)}</ul>'
+        if nxt:
+            qa1 = f'{md(nxt[0]["open"])}에 ' + (f'{nxt[0]["b"]} ' if nxt[0]["b"] else "") + f'공구가 열릴 예정입니다. 예정된 공구는 모두 {len(nxt)}건입니다.'
+        elif now:
+            qa1 = f'지금 진행 중인 공구가 {len(now)}건 있습니다. 새로 예정된 공구는 아직 확인되지 않았습니다.'
+        else:
+            qa1 = f'지금 예정된 공구는 확인되지 않았습니다. 가장 최근 공구는 {md(last["open"])}에 열렸습니다.'
+        faq = [(f'@{h} 다음 공구는 언제인가요?', qa1)]
+        if bl:
+            faq.append((f'@{h} 셀러는 어떤 브랜드 공구를 하나요?', f'지금까지 {", ".join(bl[:5])}' + (f' 등 브랜드 {len(bl)}곳' if len(bl) > 5 else "") + ' 공구를 진행했습니다.'))
+        faq.append((f'@{h} 공구는 어디서 구매하나요?', f'@{h}의 인스타그램 공구 게시물에 안내된 구매 링크에서 구매합니다. 홈플레이스는 판매하지 않고 공구 일정만 모아 보여 줍니다.'))
+        body += f'<h2>@{e(h)} 공구 자주 묻는 질문</h2>' + "".join(f'<h3 style="font-size:15px;margin:16px 0 4px">{e(q)}</h3><p style="margin:0">{e(ans)}</p>' for q, ans in faq)
+        body += '<p class="note">셀러 게시물의 공개 정보만 정리합니다. 셀러 본인이 이 페이지 삭제를 원하면 contact@b-label.kr로 알려 주세요. 확인 후 바로 내립니다.</p>'
+        lds = [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": ans}} for q, ans in faq]}]
+        if up:
+            lds.append({"@context": "https://schema.org", "@type": "ItemList", "name": f"@{h} 진행 중·예정 공구", "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": f'{x["b"]} {x["e"]}'.strip() + f' ({md(x["open"])}' + (" 오픈)" if x["ne"] else "~" + md(x["end"]) + ")"), **({"url": x["post"]} if x["post"] else {})} for i, x in enumerate(up[:20])]})
+        desc = f'인스타 셀러 @{h}의 공동구매 일정. 진행 중·예정 {len(up)}건, 전체 {len(a)}건, 브랜드 {len(bl)}곳' + (f'({", ".join(bl[:3])} 등)' if bl else "") + '.'
+        urls.append(page(f"/seller/{h}/", f"@{h} 공구 일정 · 인스타 공동구매 모음 | 홈플레이스", desc, body,
+                         [("공구 정보", "/"), ("셀러별 공구", "/seller/"), (f"@{h}", f"/seller/{h}/")], lds))
+    if sellers:
+        order = sorted(sellers, key=lambda h: (-sum(1 for x in sellers[h] if active(x)), -len(sellers[h]), h))
+        body = f'<h1>셀러별 인스타 공구 일정</h1><p class="lead">공구를 2건 이상 연 인스타그램 셀러 {len(sellers)}명의 공동구매를 셀러별로 모았습니다. 진행 중·예정 공구가 많은 순입니다.</p><div class="grid">'
+        body += "".join(f'<a href="/seller/{h}/"><b>@{e(h)}</b><small>진행·예정 {sum(1 for x in sellers[h] if active(x))}건 · 전체 {len(sellers[h])}건</small></a>' for h in order) + '</div>'
+        urls.append(page("/seller/", "셀러별 인스타 공구 일정 | 홈플레이스", f"인스타 공구 셀러 {len(sellers)}명의 공동구매 일정을 셀러별로 정리.", body,
+                         [("공구 정보", "/"), ("셀러별 공구", "/seller/")]))
+
     # 허브
     up_all = [x for x in items if active(x)]
     body = f'<h1>인스타 공구 브랜드별 정보</h1><p class="lead">홈플레이스가 셀러 게시물에서 확인한 인스타그램 공동구매를 브랜드별로 정리했습니다. 지금 진행 중·예정 공구 {len(up_all)}건, 브랜드 {len(brands)}곳입니다.</p>'
@@ -385,6 +470,8 @@ def main():
         body += f'<h2>주간 공구 일정</h2><div class="grid"><a href="/week/{m0.isoformat()}/"><b>{wk_label(m0)} 공구 일정</b><small>{m0.month}/{m0.day}~{s0.month}/{s0.day} · 오픈 {len(o0)}건</small></a><a href="/week/"><b>전체 주간 일정</b><small>지난주·다음 주 공구</small></a></div>'
     body += '<h2>카테고리</h2><div class="grid">' + "".join(f'<a href="/category/{slug(c)}/"><b>{e(c)}</b><small>브랜드 {sum(1 for b in brands if bcat[b]==c)}곳</small></a>' for c in CATS if any(bcat[b] == c for b in brands)) + '</div>'
     top = sorted(brands, key=lambda b: (-sum(1 for x in brands[b] if active(x)), -len(brands[b])))[:30]
+    if sellers:
+        body += '<h2>공구가 많은 셀러</h2><div class="grid">' + "".join(f'<a href="/seller/{h}/"><b>@{e(h)}</b><small>진행·예정 {sum(1 for x in sellers[h] if active(x))}건</small></a>' for h in order[:12]) + '<a href="/seller/"><b>전체 셀러 보기 →</b><small>셀러 ' + str(len(sellers)) + '명</small></a></div>'
     body += '<h2>공구가 많은 브랜드</h2><div class="grid">' + "".join(f'<a href="/brand/{slug(b)}/"><b>{e(b)}</b><small>{e(bcat[b])} · 진행·예정 {sum(1 for x in brands[b] if active(x))}건</small></a>' for b in top) + '</div>'
     urls.insert(0, page("/", "인스타 공구 브랜드별 정보 · 공구 일정과 공구가 | 홈플레이스", f"인스타 공동구매를 브랜드별로 정리. 진행 중·예정 공구 {len(up_all)}건, 브랜드 {len(brands)}곳의 공구 일정과 공구가.", body, [("공구 정보", "/")]))
 
@@ -399,6 +486,7 @@ def main():
             "- 가격과 기간은 셀러 게시물 기준이며 바뀔 수 있다. 쿠팡·토스쇼핑 가격은 표시된 기준일의 가격이다.", "",
             "## 주요 페이지", "", f"- [공구 정보 허브]({HOST}/): 카테고리·주간 일정·브랜드 목록",
             f"- [주간 공구 일정]({HOST}/week/): 주 단위 오픈·마감 공구",
+            f"- [셀러별 공구 일정]({HOST}/seller/): 인스타 셀러별 진행 중·지난 공구",
             f"- [공구 캘린더]({MAIN}/calendar): 날짜별 공구 (홈플레이스 본 사이트)",
             f"- [핫딜]({MAIN}/hotdeal): 공구 브랜드의 쿠팡·토스쇼핑 가격 비교",
             f"- [운영 안내]({MAIN}/about)", "", "## 카테고리", ""]
