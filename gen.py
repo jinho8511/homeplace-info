@@ -503,7 +503,9 @@ def main():
         # 검색 결과(제목·설명·구조화 데이터)에는 가격을 넣지 않는다 (2026-12-22 진호 결정). 가격은 본문에만.
         desc = f'{nm} 인스타 공동구매, {endtxt}. 셀러 @{h} 진행.' + (' 종료된 공구입니다.' if not is_act else ' 공구 기간과 게시물 링크를 확인하세요.')
         per2 = md(x["open"]) + (" 오픈" if x["ne"] else "~" + md(x["end"]))
-        title = f'{tag} {x["e"] or nm} 공동구매 · {per2} | 홈플레이스'
+        nop = lambda t: re.sub(r"\s*\(?\s*[\d,]+\s*원(부터|~)?\s*\)?", "", t).strip()
+        desc = nop(desc)
+        title = f'{tag} {nop(x["e"] or nm)} 공동구매 · {per2} | 홈플레이스'
         body = f'<h1>{e(tag)} {e(x["e"] or nm)} 공동구매</h1>'
         body += f'<div class="stats"><span class="tag {cls}">{lab}</span><span>{e(md(x["open"]))}' + (" 오픈" if x["ne"] else f'~{e(md(x["end"]))}') + '</span>' + (f'<span>{e(pr)}</span>' if pr else '<span>공구가 셀러 게시물 확인</span>') + (f'<span>{e(up)}</span>' if up else '') + '</div>'
         if x["img"]:
