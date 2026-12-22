@@ -115,7 +115,7 @@ def load():
         if c in ("가구", "인테리어"):
             c = "가구·인테리어"
         items.append({
-            "h": g("계정").lstrip("@"), "b": g("브랜드"), "e": g("상품"), "c": c,
+            "id": g("일정 ID"), "h": g("계정").lstrip("@"), "b": g("브랜드"), "e": g("상품"), "c": c,
             "open": g("오픈일"), "end": end or g("오픈일"), "ne": 0 if end else 1,
             "p": num(g("공구가")), "o": num(g("정가")), "post": g("게시물 URL"),
             "img": g("이미지 URL"), "pf": "가격: 판매페이지" in g("메모"),
@@ -157,14 +157,22 @@ footer{border-top:1px solid #ececea;margin-top:40px;padding:22px 0 40px;font-siz
 @media(max-width:560px){h1{font-size:22px}.grid{grid-template-columns:1fr}header nav a.x{display:none}}"""
 
 
-def page(path, title, desc, body, crumbs, ld=None):
+ICON = "https://cdn.imweb.me/upload/S20261209f5d44fe667b9b/5cd3174ecdde0.png"
+OGIMG = "https://cdn.imweb.me/upload/S20261209f5d44fe667b9b/9c00098ec9906.png"
+
+
+def deal_path(x):
+    return f"/deal/{x['id']}/" if re.match(r"^G\d+$", x.get("id") or "") else ""
+
+
+def page(path, title, desc, body, crumbs, ld=None, ogimg=""):
     url = HOST + path
     bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i + 1, "name": n, "item": HOST + p} for i, (n, p) in enumerate(crumbs)]}
     lds = [bc] + (ld if isinstance(ld, list) else ([ld] if ld else []))
     cr = " › ".join(f'<a href="{p}">{e(n)}</a>' for n, p in crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][0])
     doc = f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}"><meta name="naver-site-verification" content="6295fa1f87964d18022aef5005835b35c98c1c8e">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="icon" href="{ICON}"><link rel="apple-touch-icon" href="{ICON}"><meta property="og:image" content="{e(ogimg or OGIMG)}"><link rel="canonical" href="{e(url)}"><meta name="naver-site-verification" content="6295fa1f87964d18022aef5005835b35c98c1c8e">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-RFCYQ0Z6VT"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','G-RFCYQ0Z6VT',{{content_group:'info'}});</script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="홈플레이스 공구 정보"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -188,7 +196,12 @@ def li(x, brand=None, show_brand=True):
     img = f'<img src="{e(x["img"])}" alt="{e(name)}" loading="lazy">' if x["img"] else f'<span class="ph">{e(x["b"] or x["c"])}</span>'
     pr = (won(x["p"]) + ("부터" if x["pf"] else "")) if x["p"] else ""
     up = unit_price(x)
-    return f'<li>{img}<div class="t"><b>{e(name)}</b><small>{per} · {seller}' + (f' · {e(up)}' if up else '') + '</small></div>' + (f'<span class="pr">{pr}</span>' if pr else "") + f'<span class="tag {cls}">{lab}</span></li>'
+    dp = deal_path(x)
+    nm = f'<a href="{dp}">{e(name)}</a>' if dp and DEAL_OK.get(x["id"]) else e(name)
+    return f'<li>{img}<div class="t"><b>{nm}</b><small>{per} · {seller}' + (f' · {e(up)}' if up else '') + '</small></div>' + (f'<span class="pr">{pr}</span>' if pr else "") + f'<span class="tag {cls}">{lab}</span></li>'
+
+
+DEAL_OK = {}
 
 
 def deals_from_hotdeal(src):
@@ -268,6 +281,11 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     urls = []
+    d120 = (d(TODAY) - datetime.timedelta(days=120)).isoformat()
+    seen_id = Counter(x["id"] for x in items)
+    for x in items:
+        if deal_path(x) and seen_id[x["id"]] == 1 and x["open"] >= d120:
+            DEAL_OK[x["id"]] = 1
     by_b = defaultdict(list)
     for x in items:
         if x["b"]:
@@ -465,6 +483,73 @@ def main():
         urls.append(page("/seller/", "셀러별 인스타 공구 일정 | 홈플레이스", f"인스타 공구 셀러 {len(sellers)}명의 공동구매 일정을 셀러별로 정리.", body,
                          [("공구 정보", "/"), ("셀러별 공구", "/seller/")]))
 
+    # 공구별 페이지 (/deal/G0001/) — 검색 결과에 공구가·마감일이 보이도록 Product·Offer 구조화 데이터 포함
+    hcnt2 = Counter(x["h"] for x in items)
+    for x in items:
+        if not DEAL_OK.get(x["id"]):
+            continue
+        b, h = x["b"], x["h"]
+        nm = (f'{b} {x["e"]}'.strip()) or x["c"]
+        tag = f'[{b}X{h}]' if b else f'[@{h}]'
+        is_act = active(x)
+        lab, cls = status(x) if is_act else ("종료된 공구", "end")
+        endtxt = (f'{d(x["end"]).month}월 {d(x["end"]).day}일까지' if not x["ne"] else f'{d(x["open"]).month}월 {d(x["open"]).day}일 오픈')
+        pr = ""
+        if x["p"]:
+            pr = f'공구가 {x["p"]:,}원' + ("부터" if x["pf"] else "")
+            if x["o"] > x["p"]:
+                pr += f'(정가 {x["o"]:,}원, {round((x["o"] - x["p"]) * 100 / x["o"])}% 할인)'
+        up = unit_price(x)
+        desc = f'{nm} 인스타 공동구매' + (f' - {pr}' if pr else '') + f', {endtxt}. 셀러 @{h} 진행.' + (f' {up}.' if up else '') + (' 종료된 공구입니다.' if not is_act else '')
+        title = f'{tag} {x["e"] or nm} 공동구매' + (f' {x["p"]:,}원' if x["p"] and not x["pf"] else '') + ' | 홈플레이스'
+        body = f'<h1>{e(tag)} {e(x["e"] or nm)} 공동구매</h1>'
+        body += f'<div class="stats"><span class="tag {cls}">{lab}</span><span>{e(md(x["open"]))}' + (" 오픈" if x["ne"] else f'~{e(md(x["end"]))}') + '</span>' + (f'<span>{e(pr)}</span>' if pr else '<span>공구가 셀러 게시물 확인</span>') + (f'<span>{e(up)}</span>' if up else '') + '</div>'
+        if x["img"]:
+            body += f'<p><img src="{e(x["img"])}" alt="{e(nm)}" style="width:100%;max-width:360px;border-radius:12px;background:#f2f2ef"></p>'
+        facts = [f'인스타그램 셀러 @{e(h)}가 진행하는 {e(nm)} 공동구매입니다.']
+        facts.append(f'오픈일은 {mdw(x["open"])}' + (f', 마감일은 {mdw(x["end"])}입니다.' if not x["ne"] else '이고 마감일은 공지되지 않았습니다.'))
+        if pr:
+            facts.append(e(pr) + '입니다.' + (' 옵션에 따라 가격이 다르며 가장 낮은 가격 기준입니다.' if x["pf"] else ''))
+        else:
+            facts.append('공구가는 셀러 게시물에서 확인해 주세요.')
+        body += '<p class="lead">' + " ".join(facts) + '</p>'
+        if x["post"]:
+            body += f'<div class="cta" style="margin:18px 0"><p>구매는 셀러 게시물에 안내된 링크에서 합니다. 홈플레이스는 판매하지 않습니다.</p><a href="{e(x["post"])}" rel="nofollow noopener" target="_blank">공구 게시물 보기</a></div>'
+        if deals.get(b):
+            body += f'<h2>{e(b)} 온라인 최저가 (공구가 비교용)</h2><ul class="list">' + "".join(
+                f'<li><span class="ph">{e(z["src"])}</span><div class="t"><b>{e(z["n"])}</b><small>{e(z["src"])} · {e(z.get("asof", TODAY))} 기준</small></div>' + (f'<span class="pr">{won(z["p"])}</span>' if z.get("p") else "") + f'<a class="tag on" href="{e(z["link"])}" rel="sponsored nofollow noopener" target="_blank">보기</a></li>' for z in deals[b]) + '</ul><p class="note">같은 상품이 아닐 수 있으니 구성과 용량을 함께 비교해 주세요. 이 포스팅은 쿠팡 파트너스·토스쇼핑 쉐어링크 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>'
+        sib = [y for y in brands.get(b, []) if y is not x and active(y)][:6] if b else []
+        if sib:
+            body += f'<h2>다른 {e(b)} 공구</h2><ul class="list">{"".join(li(y) for y in sib)}</ul>'
+        links = []
+        if b in brands:
+            links.append(f'<a href="/brand/{slug(b)}/"><b>{e(b)} 공구 일정 전체</b><small>공구 {len(brands[b])}건</small></a>')
+        if hcnt2[h] >= MIN_SELLER and re.match(r"^[A-Za-z0-9._]{2,30}$", h):
+            links.append(f'<a href="/seller/{h}/"><b>@{e(h)} 공구 일정</b><small>공구 {hcnt2[h]}건</small></a>')
+        if x["c"] in CATS:
+            links.append(f'<a href="/category/{slug(x["c"])}/"><b>{e(x["c"])} 공구 모음</b><small>카테고리</small></a>')
+        if links:
+            body += '<h2>더 보기</h2><div class="grid">' + "".join(links) + '</div>'
+        body += '<p class="note">가격·구성·기간은 셀러 게시물과 판매처가 최종 기준이며 바뀔 수 있습니다. 정정·삭제 요청은 contact@b-label.kr로 보내 주세요.</p>'
+        lds = []
+        prod = {"@context": "https://schema.org", "@type": "Product", "name": f'{nm} 공동구매', "description": desc}
+        if b:
+            prod["brand"] = {"@type": "Brand", "name": b}
+        if x["img"]:
+            prod["image"] = [x["img"]]
+        if x["p"] and not x["pf"]:
+            off = {"@type": "Offer", "price": x["p"], "priceCurrency": "KRW",
+                   "availability": "https://schema.org/InStock" if is_act and x["open"] <= TODAY else ("https://schema.org/PreOrder" if is_act else "https://schema.org/Discontinued"),
+                   "seller": {"@type": "Person", "name": f"@{h}", "url": f"https://www.instagram.com/{h}/"}}
+            if not x["ne"]:
+                off["priceValidUntil"] = x["end"]
+            if x["post"]:
+                off["url"] = x["post"]
+            prod["offers"] = off
+            lds.append(prod)
+        crumbs = [("공구 정보", "/")] + ([(x["c"], f"/category/{slug(x['c'])}/")] if x["c"] in CATS else []) + ([(b, f"/brand/{slug(b)}/")] if b in brands else []) + [(f'{x["e"] or nm}', deal_path(x))]
+        urls.append(page(deal_path(x), title, desc, body, crumbs, lds, x["img"]))
+
     # 허브
     up_all = [x for x in items if active(x)]
     body = f'<h1>인스타 공구 브랜드별 정보</h1><p class="lead">홈플레이스가 셀러 게시물에서 확인한 인스타그램 공동구매를 브랜드별로 정리했습니다. 지금 진행 중·예정 공구 {len(up_all)}건, 브랜드 {len(brands)}곳입니다.</p>'
@@ -477,7 +562,8 @@ def main():
     if sellers:
         body += '<h2>공구가 많은 셀러</h2><div class="grid">' + "".join(f'<a href="/seller/{h}/"><b>@{e(h)}</b><small>진행·예정 {sum(1 for x in sellers[h] if active(x))}건</small></a>' for h in order[:12]) + '<a href="/seller/"><b>전체 셀러 보기 →</b><small>셀러 ' + str(len(sellers)) + '명</small></a></div>'
     body += '<h2>공구가 많은 브랜드</h2><div class="grid">' + "".join(f'<a href="/brand/{slug(b)}/"><b>{e(b)}</b><small>{e(bcat[b])} · 진행·예정 {sum(1 for x in brands[b] if active(x))}건</small></a>' for b in top) + '</div>'
-    urls.insert(0, page("/", "인스타 공구 브랜드별 정보 · 공구 일정과 공구가 | 홈플레이스", f"인스타 공동구매를 브랜드별로 정리. 진행 중·예정 공구 {len(up_all)}건, 브랜드 {len(brands)}곳의 공구 일정과 공구가.", body, [("공구 정보", "/")]))
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "홈플레이스", "alternateName": ["홈플레이스 공구 정보", "홈플레이스 공구 캘린더"], "url": HOST + "/"}
+    urls.insert(0, page("/", "인스타 공구 브랜드별 정보 · 공구 일정과 공구가 | 홈플레이스", f"인스타 공동구매를 브랜드별로 정리. 진행 중·예정 공구 {len(up_all)}건, 브랜드 {len(brands)}곳의 공구 일정과 공구가.", body, [("공구 정보", "/")], site_ld))
 
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{HOST}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n"
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write(sm)
