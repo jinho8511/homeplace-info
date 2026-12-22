@@ -356,7 +356,7 @@ def main():
             lds.append({"@context": "https://schema.org", "@type": "ItemList", "name": f"{b} 진행 중·예정 공구", "itemListElement": [
                 {"@type": "ListItem", "position": i + 1, "name": f'{x["b"]} {x["e"]} ({md(x["open"])}' + (" 오픈)" if x["ne"] else "~" + md(x["end"]) + ")") + f' @{x["h"]}', **({"url": x["post"]} if x["post"] else {})} for i, x in enumerate(up[:20])]})
         body += '<p class="note">가격과 기간은 셀러 게시물 기준이며, 셀러 사정에 따라 바뀔 수 있습니다. 최종 조건은 셀러 게시물에서 확인해 주세요.</p>'
-        desc = f'{b} 인스타 공동구매 일정과 공구가 정리. 진행 중·예정 공구 {len(up)}건, 참여 셀러 {sellers}명.' + (f' 공구가 {won(min(priced))}부터.' if priced else "")
+        desc = f'{b} 인스타 공동구매 일정 정리. 진행 중·예정 공구 {len(up)}건, 참여 셀러 {sellers}명.' + (f' 주요 상품: {", ".join(prods[:3])}.' if prods else "")
         urls.append(page(f"/brand/{slug(b)}/", f"{b} 공구 일정 · 공구가 정리 | 홈플레이스", desc, body,
                          [("공구 정보", "/"), (cat, f"/category/{slug(cat)}/"), (b, f"/brand/{slug(b)}/")], lds))
 
@@ -500,8 +500,10 @@ def main():
             if x["o"] > x["p"]:
                 pr += f'(정가 {x["o"]:,}원, {round((x["o"] - x["p"]) * 100 / x["o"])}% 할인)'
         up = unit_price(x)
-        desc = f'{nm} 인스타 공동구매' + (f' - {pr}' if pr else '') + f', {endtxt}. 셀러 @{h} 진행.' + (f' {up}.' if up else '') + (' 종료된 공구입니다.' if not is_act else '')
-        title = f'{tag} {x["e"] or nm} 공동구매' + (f' {x["p"]:,}원' if x["p"] and not x["pf"] else '') + ' | 홈플레이스'
+        # 검색 결과(제목·설명·구조화 데이터)에는 가격을 넣지 않는다 (2026-12-22 진호 결정). 가격은 본문에만.
+        desc = f'{nm} 인스타 공동구매, {endtxt}. 셀러 @{h} 진행.' + (' 종료된 공구입니다.' if not is_act else ' 공구 기간과 게시물 링크를 확인하세요.')
+        per2 = md(x["open"]) + (" 오픈" if x["ne"] else "~" + md(x["end"]))
+        title = f'{tag} {x["e"] or nm} 공동구매 · {per2} | 홈플레이스'
         body = f'<h1>{e(tag)} {e(x["e"] or nm)} 공동구매</h1>'
         body += f'<div class="stats"><span class="tag {cls}">{lab}</span><span>{e(md(x["open"]))}' + (" 오픈" if x["ne"] else f'~{e(md(x["end"]))}') + '</span>' + (f'<span>{e(pr)}</span>' if pr else '<span>공구가 셀러 게시물 확인</span>') + (f'<span>{e(up)}</span>' if up else '') + '</div>'
         if x["img"]:
@@ -531,22 +533,7 @@ def main():
         if links:
             body += '<h2>더 보기</h2><div class="grid">' + "".join(links) + '</div>'
         body += '<p class="note">가격·구성·기간은 셀러 게시물과 판매처가 최종 기준이며 바뀔 수 있습니다. 정정·삭제 요청은 contact@b-label.kr로 보내 주세요.</p>'
-        lds = []
-        prod = {"@context": "https://schema.org", "@type": "Product", "name": f'{nm} 공동구매', "description": desc}
-        if b:
-            prod["brand"] = {"@type": "Brand", "name": b}
-        if x["img"]:
-            prod["image"] = [x["img"]]
-        if x["p"] and not x["pf"]:
-            off = {"@type": "Offer", "price": x["p"], "priceCurrency": "KRW",
-                   "availability": "https://schema.org/InStock" if is_act and x["open"] <= TODAY else ("https://schema.org/PreOrder" if is_act else "https://schema.org/Discontinued"),
-                   "seller": {"@type": "Person", "name": f"@{h}", "url": f"https://www.instagram.com/{h}/"}}
-            if not x["ne"]:
-                off["priceValidUntil"] = x["end"]
-            if x["post"]:
-                off["url"] = x["post"]
-            prod["offers"] = off
-            lds.append(prod)
+        lds = None
         crumbs = [("공구 정보", "/")] + ([(x["c"], f"/category/{slug(x['c'])}/")] if x["c"] in CATS else []) + ([(b, f"/brand/{slug(b)}/")] if b in brands else []) + [(f'{x["e"] or nm}', deal_path(x))]
         urls.append(page(deal_path(x), title, desc, body, crumbs, lds, x["img"]))
 
