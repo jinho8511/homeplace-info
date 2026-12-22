@@ -1,14 +1,15 @@
 # 홈플레이스 공구 정보 (info.homeplace.kr)
 
-> 인스타그램 공동구매(공구)를 브랜드별·카테고리별·주별로 정리한 정보 사이트. 셀러 게시물에서 확인한 공구 일정과 공구가를 모은다. 판매는 하지 않는다. 매일 갱신(마지막 갱신 2026-12-21). 운영: 주식회사 비레이블, 문의 contact@b-label.kr
+> 인스타그램 공동구매(공구)를 브랜드별·카테고리별·주별로 정리한 정보 사이트. 셀러 게시물에서 확인한 공구 일정과 공구가를 모은다. 판매는 하지 않는다. 매일 갱신(마지막 갱신 2026-12-22). 운영: 주식회사 비레이블, 문의 contact@b-label.kr
 
-- 지금 진행 중·예정 공구 801건, 브랜드 페이지 255곳
+- 지금 진행 중·예정 공구 743건, 브랜드 페이지 259곳
 - 가격과 기간은 셀러 게시물 기준이며 바뀔 수 있다. 쿠팡·토스쇼핑 가격은 표시된 기준일의 가격이다.
 
 ## 주요 페이지
 
 - [공구 정보 허브](https://info.homeplace.kr/): 카테고리·주간 일정·브랜드 목록
 - [주간 공구 일정](https://info.homeplace.kr/week/): 주 단위 오픈·마감 공구
+- [셀러별 공구 일정](https://info.homeplace.kr/seller/): 인스타 셀러별 진행 중·지난 공구
 - [공구 캘린더](https://homeplace.kr/calendar): 날짜별 공구 (홈플레이스 본 사이트)
 - [핫딜](https://homeplace.kr/hotdeal): 공구 브랜드의 쿠팡·토스쇼핑 가격 비교
 - [운영 안내](https://homeplace.kr/about)
@@ -28,42 +29,42 @@
 - [주니 공구 일정](https://info.homeplace.kr/brand/%EC%A3%BC%EB%8B%88/): 육아, 공구 16건
 - [소중한습관 공구 일정](https://info.homeplace.kr/brand/%EC%86%8C%EC%A4%91%ED%95%9C%EC%8A%B5%EA%B4%80/): 육아, 공구 9건
 - [담백하루 공구 일정](https://info.homeplace.kr/brand/%EB%8B%B4%EB%B0%B1%ED%95%98%EB%A3%A8/): 건강, 공구 13건
-- [블루래빗 공구 일정](https://info.homeplace.kr/brand/%EB%B8%94%EB%A3%A8%EB%9E%98%EB%B9%97/): 육아, 공구 9건
 - [베베누보 공구 일정](https://info.homeplace.kr/brand/%EB%B2%A0%EB%B2%A0%EB%88%84%EB%B3%B4/): 육아, 공구 9건
-- [힐텀 공구 일정](https://info.homeplace.kr/brand/%ED%9E%90%ED%85%80/): 건강, 공구 7건
+- [블루래빗 공구 일정](https://info.homeplace.kr/brand/%EB%B8%94%EB%A3%A8%EB%9E%98%EB%B9%97/): 육아, 공구 9건
 - [저스트글로우 공구 일정](https://info.homeplace.kr/brand/%EC%A0%80%EC%8A%A4%ED%8A%B8%EA%B8%80%EB%A1%9C%EC%9A%B0/): 건강, 공구 7건
+- [터블 공구 일정](https://info.homeplace.kr/brand/%ED%84%B0%EB%B8%94/): 생활, 공구 7건
 - [봄봄 공구 일정](https://info.homeplace.kr/brand/%EB%B4%84%EB%B4%84/): 육아, 공구 6건
-- [터블 공구 일정](https://info.homeplace.kr/brand/%ED%84%B0%EB%B8%94/): 생활, 공구 6건
 - [클라 공구 일정](https://info.homeplace.kr/brand/%ED%81%B4%EB%9D%BC/): 생활, 공구 5건
 - [룰라러브 공구 일정](https://info.homeplace.kr/brand/%EB%A3%B0%EB%9D%BC%EB%9F%AC%EB%B8%8C/): 육아, 공구 5건
 - [트루엔 공구 일정](https://info.homeplace.kr/brand/%ED%8A%B8%EB%A3%A8%EC%97%94/): 건강, 공구 8건
+- [힐텀 공구 일정](https://info.homeplace.kr/brand/%ED%9E%90%ED%85%80/): 건강, 공구 7건
 - [마이아 공구 일정](https://info.homeplace.kr/brand/%EB%A7%88%EC%9D%B4%EC%95%84/): 주방, 공구 6건
 - [프레벨롱 공구 일정](https://info.homeplace.kr/brand/%ED%94%84%EB%A0%88%EB%B2%A8%EB%A1%B1/): 식품, 공구 6건
-- [JBJ 공구 일정](https://info.homeplace.kr/brand/JBJ/): 생활, 공구 6건
 - [허그파파 공구 일정](https://info.homeplace.kr/brand/%ED%97%88%EA%B7%B8%ED%8C%8C%ED%8C%8C/): 육아, 공구 5건
 - [에디슨 공구 일정](https://info.homeplace.kr/brand/%EC%97%90%EB%94%94%EC%8A%A8/): 육아, 공구 5건
 - [베베데코 공구 일정](https://info.homeplace.kr/brand/%EB%B2%A0%EB%B2%A0%EB%8D%B0%EC%BD%94/): 가구·인테리어, 공구 5건
 - [하뚱 공구 일정](https://info.homeplace.kr/brand/%ED%95%98%EB%9A%B1/): 육아, 공구 4건
 - [노부영 공구 일정](https://info.homeplace.kr/brand/%EB%85%B8%EB%B6%80%EC%98%81/): 육아, 공구 4건
-- [푸른들 공구 일정](https://info.homeplace.kr/brand/%ED%91%B8%EB%A5%B8%EB%93%A4/): 식품, 공구 4건
 - [경자국밥 공구 일정](https://info.homeplace.kr/brand/%EA%B2%BD%EC%9E%90%EA%B5%AD%EB%B0%A5/): 식품, 공구 4건
-- [AGK 공구 일정](https://info.homeplace.kr/brand/AGK/): 주방, 공구 4건
 - [맘스보드 공구 일정](https://info.homeplace.kr/brand/%EB%A7%98%EC%8A%A4%EB%B3%B4%EB%93%9C/): 육아, 공구 3건
-- [별똥별 공구 일정](https://info.homeplace.kr/brand/%EB%B3%84%EB%98%A5%EB%B3%84/): 육아, 공구 3건
 - [아가드 공구 일정](https://info.homeplace.kr/brand/%EC%95%84%EA%B0%80%EB%93%9C/): 육아, 공구 7건
 - [닥터체크 공구 일정](https://info.homeplace.kr/brand/%EB%8B%A5%ED%84%B0%EC%B2%B4%ED%81%AC/): 건강, 공구 7건
+- [JBJ 공구 일정](https://info.homeplace.kr/brand/JBJ/): 생활, 공구 6건
 - [스푼타임 공구 일정](https://info.homeplace.kr/brand/%EC%8A%A4%ED%91%BC%ED%83%80%EC%9E%84/): 식품, 공구 5건
-- [봄달 공구 일정](https://info.homeplace.kr/brand/%EB%B4%84%EB%8B%AC/): 육아, 공구 5건
 - [꿈비 공구 일정](https://info.homeplace.kr/brand/%EA%BF%88%EB%B9%84/): 육아, 공구 4건
 - [슈슈아띠 공구 일정](https://info.homeplace.kr/brand/%EC%8A%88%EC%8A%88%EC%95%84%EB%9D%A0/): 육아, 공구 4건
 - [데이타민 공구 일정](https://info.homeplace.kr/brand/%EB%8D%B0%EC%9D%B4%ED%83%80%EB%AF%BC/): 건강, 공구 4건
-- [아넬라 공구 일정](https://info.homeplace.kr/brand/%EC%95%84%EB%84%AC%EB%9D%BC/): 식품, 공구 4건
-- [로지오가닉 공구 일정](https://info.homeplace.kr/brand/%EB%A1%9C%EC%A7%80%EC%98%A4%EA%B0%80%EB%8B%89/): 식품, 공구 4건
 - [마이키즈 공구 일정](https://info.homeplace.kr/brand/%EB%A7%88%EC%9D%B4%ED%82%A4%EC%A6%88/): 식품, 공구 4건
+- [우랩 공구 일정](https://info.homeplace.kr/brand/%EC%9A%B0%EB%9E%A9/): 식품, 공구 4건
+- [라온킴 공구 일정](https://info.homeplace.kr/brand/%EB%9D%BC%EC%98%A8%ED%82%B4/): 육아, 공구 4건
 - [네오플램 공구 일정](https://info.homeplace.kr/brand/%EB%84%A4%EC%98%A4%ED%94%8C%EB%9E%A8/): 주방, 공구 4건
 - [닌자 공구 일정](https://info.homeplace.kr/brand/%EB%8B%8C%EC%9E%90/): 가전, 공구 4건
 - [테팔 공구 일정](https://info.homeplace.kr/brand/%ED%85%8C%ED%8C%94/): 주방, 공구 4건
 - [키머즈 공구 일정](https://info.homeplace.kr/brand/%ED%82%A4%EB%A8%B8%EC%A6%88/): 육아, 공구 4건
-- [후후 공구 일정](https://info.homeplace.kr/brand/%ED%9B%84%ED%9B%84/): 주방, 공구 3건
+- [AGK 공구 일정](https://info.homeplace.kr/brand/AGK/): 주방, 공구 4건
+- [훈민출판사 공구 일정](https://info.homeplace.kr/brand/%ED%9B%88%EB%AF%BC%EC%B6%9C%ED%8C%90%EC%82%AC/): 육아, 공구 3건
+- [로믈리 공구 일정](https://info.homeplace.kr/brand/%EB%A1%9C%EB%AF%88%EB%A6%AC/): 육아, 공구 3건
+- [리틀빈 공구 일정](https://info.homeplace.kr/brand/%EB%A6%AC%ED%8B%80%EB%B9%88/): 육아, 공구 3건
+- [세이펜 공구 일정](https://info.homeplace.kr/brand/%EC%84%B8%EC%9D%B4%ED%8E%9C/): 육아, 공구 3건
 
 전체 페이지 목록: https://info.homeplace.kr/sitemap.xml
